@@ -24,17 +24,18 @@ const EFFORT_MODELS = ['MiniMax-M4', 'MiniMax-M3.1-Flash'];
 const MINIMAX_API_HOST = 'api.minimax.cn';
 const MINIMAX_API_BASE = 'https://api.minimax.cn/v1';
 const NEWLINE = String.fromCharCode(10);
+// Canonical effort declaration. Only real levels: a literal "default" entry and a
+// defaultEffort field make the desktop model menu drop the effort slider for custom
+// providers, which was verified against a working provider that declares levels only.
 const EFFORT_BLOCK = [
   '        reasoning: true',
   '        thinking:',
   '          effortOptions:',
-  '            - default',
   '            - low',
   '            - medium',
   '            - high',
   '            - xhigh',
-  '            - max',
-  '          defaultEffort: default'
+  '            - max'
 ];
 
 function dataDir() {
@@ -284,28 +285,40 @@ function cmdEnable(args) {
 
     for (const model of modelSpans(lines, prov)) {
       if (EFFORT_MODELS.indexOf(model.name) < 0) continue;
-      let hasOpts = false;
-      let hasDefault = false;
+      // Existing thinking block: 8-space key, children at >= 10 spaces. Level items
+      // sit at 12 spaces, so the whole block must be consumed to avoid orphans.
+      let thinkAt = -1;
+      let thinkEnd = -1;
+      let hasReasoning = false;
       let limitEnd = -1;
-      let optsEnd = -1;
       for (let i = model.start; i < model.end; i++) {
-        if (/^ {10}effortOptions:\s*$/.test(lines[i])) { hasOpts = true; optsEnd = i; }
-        if (/^ {10}defaultEffort:/.test(lines[i])) hasDefault = true;
-        if (/^ {8}limit:\s*$/.test(lines[i])) {
+        if (lines[i] === '        reasoning: true') hasReasoning = true;
+        if (lines[i] === '        thinking:') {
+          thinkAt = i;
+          let k = i;
+          while (k + 1 < model.end && /^ {10,}\S/.test(lines[k + 1])) k++;
+          thinkEnd = k;
+        }
+        if (lines[i] === '        limit:') {
           let k = i + 1;
           while (k < model.end && /^ {10}\S/.test(lines[k])) k++;
           limitEnd = k - 1;
         }
       }
-      if (!hasOpts && limitEnd > model.start) {
-        edits.push({ start: limitEnd + 1, end: limitEnd + 1, newLines: EFFORT_BLOCK });
-        changes.push(prov.id + '/' + model.name + ': effortOptions added');
-      } else if (hasOpts && !hasDefault && optsEnd >= 0) {
-        let insertAt = optsEnd + 1;
-        while (insertAt < model.end && /^ {12}-/.test(lines[insertAt])) insertAt++;
-        edits.push({ start: insertAt, end: insertAt, newLines: ['          defaultEffort: default'] });
-        changes.push(prov.id + '/' + model.name + ': defaultEffort added');
+      const wantedThinking = EFFORT_BLOCK.slice(1);
+      if (thinkAt >= 0) {
+        const current = lines.slice(thinkAt, thinkEnd + 1);
+        const identical = current.length === wantedThinking.length &&
+          current.every((line, idx) => line === wantedThinking[idx]);
+        if (identical) continue;
+        edits.push({ start: thinkAt, end: thinkEnd + 1, newLines: wantedThinking });
+        changes.push(prov.id + '/' + model.name + ': thinking normalised to real levels only');
+        continue;
       }
+      const block = hasReasoning ? wantedThinking : EFFORT_BLOCK;
+      const insertAfter = limitEnd > model.start ? limitEnd + 1 : model.start + 1;
+      edits.push({ start: insertAfter, end: insertAfter, newLines: block });
+      changes.push(prov.id + '/' + model.name + ': effort declaration added');
     }
   }
 
