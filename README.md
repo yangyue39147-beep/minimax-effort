@@ -117,9 +117,10 @@ plugin manifest, which lives in the locally installed copy of this plugin.
 
 ### The effort levels must be real levels
 
-A model entry that lists a literal `default` inside `thinking.effortOptions`, or that carries a
-`thinking.defaultEffort` field, can make the desktop model menu drop the effort slider for a custom
-provider — even though the same list looks valid in the file. Declare only real levels:
+**Verified.** A model entry that lists a literal `default` inside `thinking.effortOptions`, or that
+carries a `thinking.defaultEffort` field, makes the desktop model menu drop the effort slider for
+that model — even though the same list looks valid in the file. The slider reappears once only real
+levels are declared:
 
 ```yaml
 thinking:
@@ -131,9 +132,12 @@ thinking:
     - max
 ```
 
-`minimax_effort_enable` normalises this automatically. Restart MiniMax Code afterwards so the model
-menu rebuilds from the edited config.
+This was confirmed by comparing a model that showed the slider against ones that did not: the
+working provider declared levels only, while the broken ones carried the extra `default` entry and
+`defaultEffort`. After normalising both, the slider appeared.
 
+`minimax_effort_enable` performs this normalisation automatically. Restart MiniMax Code afterwards
+so the model menu rebuilds from the edited config.
 ## License
 
 
