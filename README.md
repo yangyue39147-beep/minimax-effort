@@ -83,6 +83,29 @@ MiniMax-M3.1-Flash are left untouched.
 - `skills/minimax-effort/SKILL.md` — the procedure the agent follows.
 - `plugin.json` — portable Agent Plugins 1.0 manifest.
 
+## Troubleshooting
+
+**`spawn node ENOENT` / "Failed to connect MCP server"**
+
+MiniMax Code starts the MCP server through `node` on `PATH`. If Node.js is missing, the plugin
+loads but its tools are unavailable and the runtime log shows `spawn node ENOENT`.
+
+1. Install Node.js 22.18.0 or newer. On Windows: `winget install OpenJS.NodeJS.LTS`.
+2. **Restart MiniMax Code.** The runtime inherits `PATH` only when it starts, so installing
+   Node.js while the app is running is not enough; the running process keeps its old `PATH`.
+3. Confirm with `node --version` in a fresh terminal, then restart the app once more if needed.
+
+**The slider appears but nothing changes**
+
+The model declares effort levels but the provider still points at
+`https://api.minimax.cn/anthropic`, which ignores the parameter. Run `minimax_effort_enable` to
+switch the provider to `https://api.minimax.cn/v1`, then restart MiniMax Code.
+
+**The slider is missing entirely**
+
+The model entry has no `reasoning: true` and `thinking.effortOptions`. Run
+`minimax_effort_enable` to add the five-level declaration.
+
 ## Compatibility note
 
 This repository ships the portable Agent Plugins 1.0 layout: a root `plugin.json` plus
