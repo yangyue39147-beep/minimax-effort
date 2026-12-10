@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "minimax-effort",
+  "version": "1.0.0",
+  "description": "Control the reasoning effort (推理等级) of MiniMax models in MiniMax Code, and verify that the endpoint really honours the effort parameter.",
+  "author": {
+    "name": "MiniMax856774",
+    "url": "https://github.com/MiniMax856774"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "minimax",
+    "reasoning-effort",
+    "thinking",
+    "mcode"
+  ]
+}
